@@ -1,0 +1,48 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      commit:
+        description: Commit of this repository to test instead of the one that started the workflow
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  formula:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Linux, Apple Silicon and Intel, the systems the formula is meant for
+        os: [ubuntu-24.04, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      # Checks out this tap at the commit that started the workflow and taps it as dheid/micropolis
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@9938643fc0d849caeb9950072e7d54294e160eb2 # 2026.12.14.1
+
+      - name: Check out the commit to test
+        if: inputs.commit != ''
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: git fetch origin "$COMMIT" && git checkout --force FETCH_HEAD
+
+      - name: Check style
+        run: brew style dheid/micropolis
+
+      - name: Audit
+        run: brew audit --strict --online dheid/micropolis/micropolis-java
+
+      - name: Build from source
+        run: brew install --build-from-source dheid/micropolis/micropolis-java
+
+      - name: Test
+        run: brew test dheid/micropolis/micropolis-java

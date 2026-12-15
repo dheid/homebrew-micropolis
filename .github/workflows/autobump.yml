@@ -1,0 +1,68 @@
+name: Autobump
+
+# Brings each new release of Micropolis into the formula: finds it with livecheck, updates url and sha256 on the
+# branch autobump, runs the tests on it and fast-forwards main. Needs no secret, because GITHUB_TOKEN may write here.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autobump
+
+jobs:
+  bump:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@9938643fc0d849caeb9950072e7d54294e160eb2 # 2026.12.14.1
+
+      - name: Find a newer release
+        id: livecheck
+        run: |
+          latest="$(brew livecheck --json --newer-only dheid/micropolis/micropolis-java | jq -r '.[0].version.latest // empty')"
+          echo "version=$latest" >> "$GITHUB_OUTPUT"
+
+      - name: Update the formula and push it to the branch autobump
+        id: commit
+        if: steps.livecheck.outputs.version != ''
+        env:
+          VERSION: ${{ steps.livecheck.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          brew bump-formula-pr --write-only --no-audit --version="$VERSION" dheid/micropolis/micropolis-java
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --all --message "micropolis-java $VERSION"
+          gh auth setup-git
+          git push --force origin HEAD:refs/heads/autobump
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: bump
+    if: needs.bump.outputs.commit != ''
+    uses: ./.github/workflows/tests.yml
+    with:
+      commit: ${{ needs.bump.outputs.commit }}
+
+  publish:
+    needs: [bump, test]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      # Without force, the update of main is a fast-forward only, so a change to main in the meantime stops it.
+      - name: Fast-forward main and delete the branch autobump
+        env:
+          COMMIT: ${{ needs.bump.outputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" -f sha="$COMMIT"
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/autobump"
