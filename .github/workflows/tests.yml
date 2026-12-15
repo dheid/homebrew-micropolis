@@ -20,8 +20,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Linux, Apple Silicon and Intel, the systems the formula is meant for
-        os: [ubuntu-24.04, macos-15, macos-15-intel]
+        # Linux and Apple Silicon: Homebrew has no bottles for Intel Macs any more, so a run there builds Java and its
+        # tools from source for hours
+        os: [ubuntu-24.04, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
