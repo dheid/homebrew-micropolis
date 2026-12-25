@@ -1,8 +1,8 @@
 class MicropolisJava < Formula
   desc "City-building simulation based on the GPL release of the classic game"
   homepage "https://micropolis.daniel-heid.de"
-  url "https://github.com/dheid/micropolis/archive/refs/tags/v2.7.0.tar.gz"
-  sha256 "6beec6dddab6dee853d7fcdf41bbf34dce0588b7b5165423da7937f5ec584430"
+  url "https://github.com/dheid/micropolis/archive/refs/tags/v3.11.0.tar.gz"
+  sha256 "7c5dd179bfbb5f88b3c4ba0c26f425dc3e0d076e1edb10febc18f7cfdbaf84aa"
   license "GPL-3.0-only"
   head "https://github.com/dheid/micropolis.git", branch: "main"
 
