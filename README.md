@@ -16,7 +16,7 @@ The tap is an interim solution until Micropolis is accepted into `homebrew/core`
 
 ## How it works
 
-- `Formula/micropolis-java.rb` builds the player JAR with Maven and Java 25 and installs a `micropolis-java` launcher.
+- `Formula/micropolis-java.rb` builds the player JAR with the Gradle wrapper of the project and Java 25 and installs a `micropolis-java` launcher.
   Its test plays a city headless, because the window needs a display.
 - `.github/workflows/tests.yml` checks style, audits, builds and tests the formula on Linux and macOS on Apple Silicon for every push and
   pull request. Intel Macs are left out, because Homebrew has no bottles for them any more, so Java would be built from
